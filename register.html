@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="card auth-card">
+  <h2>Register</h2>
+  <p>Create a Player or Coach account.</p>
+
+  <form method="post" class="form-grid">
+    <input type="hidden" name="role" id="registerRoleInput" value="{{ selected_role }}">
+
+    <div class="toggle-group" data-toggle-target="registerRoleInput">
+      <button type="button" class="toggle-btn {% if selected_role == 'player' %}active{% endif %}" data-value="player">Player</button>
+      <button type="button" class="toggle-btn {% if selected_role == 'coach' %}active{% endif %}" data-value="coach">Coach</button>
+    </div>
+
+    <label>Display Name</label>
+    <input type="text" name="display_name" required placeholder="Virat Kohli">
+
+    <label>Username</label>
+    <input type="text" name="username" required placeholder="virat_18">
+
+    <label>Email</label>
+    <input type="email" name="email" required placeholder="name@example.com">
+
+    <label>Phone Number</label>
+    <input type="text" name="phone_number" required placeholder="+919876543210">
+
+    <label>Age</label>
+    <input
+      type="number"
+      name="age"
+      min="1"
+      max="100"
+      placeholder="Auto-calculated from Date of Birth"
+      readonly
+      data-age-target
+    >
+
+    <label>Date of Birth</label>
+    <input type="date" name="date_of_birth" required data-age-source>
+
+    <label>Password</label>
+    <input type="password" name="password" required placeholder="8+ chars, A-z, 0-9, special">
+
+    <label>Confirm Password</label>
+    <input type="password" name="confirm_password" required>
+
+    <button class="btn" type="submit">Create Account</button>
+  </form>
+
+  <p class="auth-alt">Already registered? <a href="{{ url_for('login', role=selected_role) }}">Go to Login</a></p>
+</section>
+{% endblock %}

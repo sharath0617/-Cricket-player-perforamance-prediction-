@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="stats-grid">
+  <article class="stat-card">
+    <h3>Total Players</h3>
+    <p>{{ total_players }}</p>
+  </article>
+  <article class="stat-card">
+    <h3>Active Coaches</h3>
+    <p>{{ active_coaches }}</p>
+  </article>
+  <article class="stat-card">
+    <h3>Admins</h3>
+    <p>{{ total_admins }}</p>
+  </article>
+  <article class="stat-card">
+    <h3>Unassigned Players</h3>
+    <p>{{ unassigned }}</p>
+  </article>
+</section>
+
+<section class="card">
+  <h2>About This Portal</h2>
+  <p>
+    This admin home gives a live snapshot of your cricket ecosystem. Use the navbar to move to dedicated pages:
+    Coach Control, Fixtures, Credentials, and Matchroom Logs.
+  </p>
+  <p>
+    Admin controls coach-team mapping and fixture scheduling, while coaches control player squad inclusion.
+  </p>
+</section>
+
+<section class="card">
+  <h2>Franchise Distribution</h2>
+  <canvas id="franchiseChart"></canvas>
+</section>
+
+<section class="card">
+  <h2>Prediction Snapshot</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Player</th>
+        <th>Coach</th>
+        <th>Franchise</th>
+        <th>Pred Runs</th>
+        <th>Pred SR</th>
+        <th>Pred Wkts</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in predictions_overview %}
+      <tr>
+        <td>{{ row.name }}</td>
+        <td>{{ row.coach }}</td>
+        <td>{{ row.franchise }}</td>
+        <td>{{ row.runs }}</td>
+        <td>{{ row.strike_rate }}</td>
+        <td>{{ row.wickets }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card">
+  <h2>Latest Updates</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Time</th>
+        <th>Actor</th>
+        <th>Update</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for log in latest_updates %}
+      <tr>
+        <td>{{ log.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+        <td>{{ log.actor }}</td>
+        <td>{{ log.action }}</td>
+      </tr>
+      {% endfor %}
+      {% if not latest_updates %}
+      <tr><td colspan="3">No updates yet.</td></tr>
+      {% endif %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+window.CricData = {
+  franchiseDistribution: {{ franchise_distribution | tojson }}
+};
+initFranchiseChart();
+</script>
+{% endblock %}

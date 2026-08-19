@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ title or 'IPL Player Performance Predictor' }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+
+  <header class="topbar">
+    <div>
+      <h1>IPL Player Performance Predictor</h1>
+      <p>{{ session.get('display_name', 'Guest') }}{% if session.get('role') %} | {{ session.get('role').upper() }}{% endif %}</p>
+    </div>
+    {% if session.get('user_id') %}
+      <a href="{{ url_for('logout') }}" class="btn secondary">Logout</a>
+    {% endif %}
+  </header>
+
+  {% if session.get('user_id') %}
+  <nav class="main-nav">
+    <a class="{% if request.endpoint == 'admin_dashboard' or request.endpoint == 'coach_dashboard' or request.endpoint == 'player_dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">Dashboard</a>
+    {% if session.get('role') == 'admin' %}
+      <a class="{% if request.endpoint == 'admin_squad' %}active{% endif %}" href="{{ url_for('admin_squad') }}">Coach Control</a>
+      <a class="{% if request.endpoint == 'admin_assignments' %}active{% endif %}" href="{{ url_for('admin_assignments') }}">Fixtures</a>
+      <a class="{% if request.endpoint == 'admin_allocation' %}active{% endif %}" href="{{ url_for('admin_allocation') }}">Allocation</a>
+      <a class="{% if request.endpoint == 'admin_credentials' %}active{% endif %}" href="{{ url_for('admin_credentials') }}">Credentials</a>
+      <a class="{% if request.endpoint == 'admin_activity' %}active{% endif %}" href="{{ url_for('admin_activity') }}">Matchroom Logs</a>
+    {% elif session.get('role') == 'coach' %}
+      <a class="{% if request.endpoint == 'coach_dashboard' %}active{% endif %}" href="{{ url_for('coach_dashboard') }}">Coach Corner</a>
+    {% else %}
+      <a class="{% if request.endpoint == 'player_dashboard' %}active{% endif %}" href="{{ url_for('player_dashboard') }}">Player Hub</a>
+    {% endif %}
+  </nav>
+  {% endif %}
+
+  <section class="site-hero">
+    <div class="hero-content">
+      <h2>Cricket Intelligence Platform</h2>
+      <p>
+        Manage squads, assign coaches, track player growth, and monitor AI-backed predictions
+        from one central match control room.
+      </p>
+    </div>
+  </section>
+
+  <main class="container">
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <div class="flash-stack">
+          {% for message in messages %}
+            <div class="flash">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <script src="{{ url_for('static', filename='main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

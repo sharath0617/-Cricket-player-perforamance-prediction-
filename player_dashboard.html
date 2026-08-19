@@ -1,0 +1,81 @@
+﻿{% extends 'base.html' %}
+{% block content %}
+<section class="stats-grid">
+  <article class="stat-card">
+    <h3>Matches</h3>
+    <p>{{ stats.matches }}</p>
+  </article>
+  <article class="stat-card">
+    <h3>Total Runs</h3>
+    <p>{{ stats.total_runs }}</p>
+  </article>
+  <article class="stat-card">
+    <h3>Avg Strike Rate</h3>
+    <p>{{ stats.avg_strike_rate }}</p>
+  </article>
+  <article class="stat-card">
+    <h3>Total Wickets</h3>
+    <p>{{ stats.total_wickets }}</p>
+  </article>
+</section>
+
+<section class="card">
+  <h2>Profile</h2>
+  <p><strong>Franchise:</strong> {{ profile.franchise }}</p>
+  <p><strong>Coach:</strong> {{ profile.coach.display_name if profile.coach else 'Not assigned yet' }}</p>
+  <p><strong>BCCI Profile:</strong> <a target="_blank" href="{{ profile.bcci_profile_link or 'https://www.bcci.tv/' }}">Official Link</a></p>
+</section>
+
+<section class="card">
+  <h2>AI Predictions</h2>
+  <p><strong>Predicted Runs:</strong> {{ prediction.runs }}</p>
+  <p><strong>Predicted Strike Rate:</strong> {{ prediction.strike_rate }}</p>
+  <p><strong>Predicted Wickets:</strong> {{ prediction.wickets }}</p>
+  <h3>Improvement Insights</h3>
+  <ul class="log-list">
+    {% for insight in insights %}
+      <li>{{ insight }}</li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section class="card">
+  <h2>Coach Feedback</h2>
+  <ul class="log-list">
+    {% if notes %}
+      {% for n in notes %}
+      <li><strong>{{ n.created_at.strftime('%Y-%m-%d') }}</strong> | {{ n.coach.display_name }}: {{ n.note }}</li>
+      {% endfor %}
+    {% else %}
+      <li>No feedback yet.</li>
+    {% endif %}
+  </ul>
+</section>
+
+<section class="card">
+  <h2>Fixture Notifications</h2>
+  <ul class="log-list">
+    {% if notifications %}
+      {% for n in notifications %}
+      <li><strong>{{ n.created_at.strftime('%Y-%m-%d %H:%M') }}</strong> | {{ n.message }}</li>
+      {% endfor %}
+    {% else %}
+      <li>No fixture notifications yet.</li>
+    {% endif %}
+  </ul>
+</section>
+
+<section class="card">
+  <h2>Performance Trend</h2>
+  <canvas id="playerSelfChart"></canvas>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+window.UnreadNotifications = {{ unread_notifications | map(attribute='message') | list | tojson }};
+window.PlayerSelfHistory = {{ history | tojson }};
+initNotificationPopups();
+initPlayerSelfChart();
+</script>
+{% endblock %}

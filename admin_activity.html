@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="card">
+  <h2>System Activity Feed</h2>
+  <ul class="log-list">
+    {% for l in logs %}
+      <li><strong>{{ l.timestamp.strftime('%Y-%m-%d %H:%M') }}</strong> | {{ l.actor }} | {{ l.action }}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

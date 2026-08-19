@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="card auth-card">
+  <h2>Login</h2>
+  <p>Admin uses username/password. Player and Coach login with OTP sent to email.</p>
+
+  <form method="post" class="form-grid">
+    <input type="hidden" name="role" id="authRoleInput" value="{{ selected_role }}">
+
+    <div class="toggle-group" data-toggle-target="authRoleInput">
+      <button type="button" class="toggle-btn {% if selected_role == 'player' %}active{% endif %}" data-value="player">Player</button>
+      <button type="button" class="toggle-btn {% if selected_role == 'coach' %}active{% endif %}" data-value="coach">Coach</button>
+      <button type="button" class="toggle-btn {% if selected_role == 'admin' %}active{% endif %}" data-value="admin">Admin</button>
+    </div>
+
+    <div data-role-section="admin" {% if selected_role != 'admin' %}style="display:none;"{% endif %}>
+      <label>Admin Name</label>
+      <input
+        type="text"
+        name="username"
+        value="{{ prefilled_username or '' }}"
+        placeholder="Venkat"
+        data-auth-field="admin"
+        {% if selected_role == 'admin' %}required{% endif %}
+      >
+
+      <label>Password</label>
+      <input
+        type="password"
+        name="password"
+        placeholder="Enter admin password"
+        data-auth-field="admin"
+        {% if selected_role == 'admin' %}required{% endif %}
+      >
+
+      <div class="form-inline">
+        <button class="btn" type="submit">Login</button>
+      </div>
+    </div>
+
+    <div data-role-section="otp" {% if selected_role == 'admin' %}style="display:none;"{% endif %}>
+      <label>Email</label>
+      <input
+        type="email"
+        name="email"
+        value="{{ prefilled_email or '' }}"
+        placeholder="name@example.com"
+        data-auth-field="otp"
+        {% if selected_role != 'admin' %}required{% endif %}
+      >
+
+      {% if show_otp_form %}
+      <label>OTP</label>
+      <input type="text" name="otp_code" maxlength="6" minlength="6" placeholder="6-digit OTP" required>
+      {% endif %}
+
+      <div class="form-inline">
+        <button class="btn" type="submit" name="action" value="request_otp">Send OTP</button>
+        {% if show_otp_form %}
+        <button class="btn secondary" type="submit" name="action" value="verify_otp">Verify OTP</button>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+
+  <p class="auth-alt">
+    New user?
+    <a href="{{ url_for('register', role='player') }}">Register as Player</a>
+    |
+    <a href="{{ url_for('register', role='coach') }}">Register as Coach</a>
+  </p>
+</section>
+{% endblock %}

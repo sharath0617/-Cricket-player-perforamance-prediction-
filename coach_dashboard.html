@@ -1,0 +1,396 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="card">
+  <h2>Coach Team Profile</h2>
+  <p><strong>Your Team:</strong> {{ coach.coach_team or 'Unassigned' }}</p>
+  <p>Add unassigned players to your squad and set franchise clearly.</p>
+  {% if coach.coach_team == 'Unassigned' %}
+    <p>Please ask admin to assign your team before claiming players, or select franchise manually.</p>
+  {% endif %}
+  <form method="post" class="form-grid multi-col">
+    <input type="hidden" name="action" value="claim_player">
+    <label>Registered Player</label>
+    <select name="player_profile_id" required>
+      {% for p in unassigned_players %}
+      <option value="{{ p.id }}">{{ p.user.display_name }} ({{ p.user.username }})</option>
+      {% endfor %}
+    </select>
+    <label>Franchise</label>
+    <select name="franchise" required>
+      {% for f in franchises %}
+      <option value="{{ f }}" {% if coach.coach_team == f %}selected{% endif %}>{{ f }}</option>
+      {% endfor %}
+    </select>
+    <label>Player Role</label>
+    <select name="player_role" required>
+      {% for role_name in player_roles %}
+      <option value="{{ role_name }}">{{ role_name }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn" type="submit">Add To My Squad</button>
+  </form>
+  {% if not unassigned_players %}
+    <p>No unassigned registered players available right now.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Fixture Notifications</h2>
+  <ul class="log-list">
+    {% if notifications %}
+      {% for n in notifications %}
+      <li><strong>{{ n.created_at.strftime('%Y-%m-%d %H:%M') }}</strong> | {{ n.message }}</li>
+      {% endfor %}
+    {% else %}
+      <li>No fixture notifications yet.</li>
+    {% endif %}
+  </ul>
+</section>
+
+<section class="card">
+  <h2>Assigned Players</h2>
+  <p>Select any two players for side-by-side comparison.</p>
+  <form method="get" class="form-inline">
+    {% for card in player_cards %}
+      <label class="chip">
+        <input type="checkbox" name="compare" value="{{ card.profile.id }}" {% if card.profile.id|string in comparison_ids %}checked{% endif %}> {{ card.profile.user.display_name }}
+      </label>
+    {% endfor %}
+    <button class="btn" type="submit">Compare</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>15-Player Squad Composition</h2>
+  <p><strong>Current Squad:</strong> {{ squad_status.total_players }}/{{ squad_status.total_target }}</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Role</th>
+        <th>Required</th>
+        <th>Selected</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for role_name in player_roles %}
+      <tr>
+        <td>{{ role_name }}</td>
+        <td>{{ squad_role_quota[role_name] }}</td>
+        <td>{{ squad_status.counts[role_name] }}</td>
+        <td>
+          {% if squad_status.shortages[role_name] > 0 %}
+            Need {{ squad_status.shortages[role_name] }}
+          {% elif squad_status.excess[role_name] > 0 %}
+            Excess {{ squad_status.excess[role_name] }}
+          {% else %}
+            Complete
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if squad_status.is_complete %}
+    <p><strong>Status:</strong> Squad criteria complete.</p>
+  {% else %}
+    <p><strong>Status:</strong> Continue selecting players to satisfy exact role criteria.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Selected Players By Performance</h2>
+  <p>Players are ranked by average performance score from their most recent 5 matches.</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Player</th>
+        <th>Role</th>
+        <th>Past 5 Avg Score</th>
+        <th>Past 5 Avg Runs</th>
+        <th>Past 5 Avg Wickets</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for card in sorted_squad_players %}
+      <tr>
+        <td>{{ card.profile.user.display_name }}</td>
+        <td>{{ card.role }}</td>
+        <td>{{ card.last_five.avg_performance }}</td>
+        <td>{{ card.last_five.avg_runs }}</td>
+        <td>{{ card.last_five.avg_wickets }}</td>
+      </tr>
+      {% endfor %}
+      {% if not sorted_squad_players %}
+      <tr>
+        <td colspan="5">No selected players in squad yet.</td>
+      </tr>
+      {% endif %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card">
+  <h2>Predicted Playing XI</h2>
+  <p>Auto-selected using role balance and each player’s last 5 match performance.</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Rank</th>
+        <th>Player</th>
+        <th>Role</th>
+        <th>Past 5 Avg Score</th>
+        <th>Predicted Runs</th>
+        <th>Predicted SR</th>
+        <th>Predicted Wickets</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for card in predicted_playing_xi %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ card.profile.user.display_name }}</td>
+        <td>{{ card.role }}</td>
+        <td>{{ card.last_five.avg_performance }}</td>
+        <td>{{ card.prediction.runs }}</td>
+        <td>{{ card.prediction.strike_rate }}</td>
+        <td>{{ card.prediction.wickets }}</td>
+      </tr>
+      {% endfor %}
+      {% if not predicted_playing_xi %}
+      <tr>
+        <td colspan="7">Add players and match history to generate playing XI prediction.</td>
+      </tr>
+      {% endif %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card">
+  <h2>Add Match Record</h2>
+  <p>Save recent match performance for your assigned players (T20 only).</p>
+  <p><strong>Entry format:</strong> Fill the two side-by-side columns below (left = column name, right = value).</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Column</th>
+        <th>What To Enter</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Match Date</td><td>Date of match in `YYYY-MM-DD` format</td></tr>
+      <tr><td>Runs Scored</td><td>Runs made by player in that match</td></tr>
+      <tr><td>Balls Faced</td><td>Total balls faced in that match (max 120)</td></tr>
+      <tr><td>Wickets Taken</td><td>Wickets taken in that match</td></tr>
+      <tr><td>Overs Bowled</td><td>Overs bowled in that match (max 4.0 per player)</td></tr>
+      <tr><td>Auto Calculated</td><td>Strike Rate, Batting Average, Economy Rate, Recent Form, Performance Score, Label</td></tr>
+    </tbody>
+  </table>
+  <form method="post" class="form-grid coach-entry-grid">
+    <input type="hidden" name="action" value="add_match">
+    <label for="player_profile_id">Player</label>
+    <select id="player_profile_id" name="player_profile_id" required>
+      {% for card in player_cards %}
+      <option value="{{ card.profile.id }}">{{ card.profile.user.display_name }}</option>
+      {% endfor %}
+    </select>
+    <label for="match_date">Match Date</label>
+    <input id="match_date" type="date" name="match_date" required title="Match date in YYYY-MM-DD format">
+    <label for="runs_scored">Runs Scored</label>
+    <input id="runs_scored" type="number" min="0" max="360" name="runs_scored" required placeholder="Example: 65">
+    <label for="balls_faced">Balls Faced</label>
+    <input id="balls_faced" type="number" min="0" max="120" name="balls_faced" required placeholder="Example: 42">
+    <label for="wickets_taken">Wickets Taken</label>
+    <input id="wickets_taken" type="number" min="0" max="10" name="wickets_taken" required placeholder="Example: 2">
+    <label for="overs_bowled">Overs Bowled</label>
+    <input id="overs_bowled" type="number" step="0.1" min="0" max="4" name="overs_bowled" required placeholder="Example: 4.0">
+    <button class="btn coach-entry-submit" type="submit">Save Match Data</button>
+  </form>
+</section>
+
+{% if compare_mode %}
+<section class="card">
+  <h2>Player Comparison</h2>
+  <div class="compare-grid">
+    <article class="compare-card">
+      <h3>{{ selected_for_comparison[0].profile.user.display_name }}</h3>
+      <ul class="compare-list">
+        <li><strong>Role:</strong> {{ selected_for_comparison[0].role }}</li>
+        <li><strong>Total Runs:</strong> {{ selected_for_comparison[0].stats.total_runs }}</li>
+        <li><strong>Avg SR:</strong> {{ selected_for_comparison[0].stats.avg_strike_rate }}</li>
+        <li><strong>Bat Avg:</strong> {{ selected_for_comparison[0].stats.avg_batting_average }}</li>
+        <li><strong>Total Wickets:</strong> {{ selected_for_comparison[0].stats.total_wickets }}</li>
+        <li><strong>Recent Form:</strong> {{ selected_for_comparison[0].stats.avg_recent_form }}</li>
+        <li><strong>Performance Score:</strong> {{ selected_for_comparison[0].stats.avg_performance_score }}</li>
+        <li><strong>Last 5 Avg Score:</strong> {{ selected_for_comparison[0].last_five.avg_performance }}</li>
+        <li><strong>Label:</strong> {{ selected_for_comparison[0].stats.latest_performance_label }}</li>
+      </ul>
+    </article>
+    <article class="compare-card">
+      <h3>{{ selected_for_comparison[1].profile.user.display_name }}</h3>
+      <ul class="compare-list">
+        <li><strong>Role:</strong> {{ selected_for_comparison[1].role }}</li>
+        <li><strong>Total Runs:</strong> {{ selected_for_comparison[1].stats.total_runs }}</li>
+        <li><strong>Avg SR:</strong> {{ selected_for_comparison[1].stats.avg_strike_rate }}</li>
+        <li><strong>Bat Avg:</strong> {{ selected_for_comparison[1].stats.avg_batting_average }}</li>
+        <li><strong>Total Wickets:</strong> {{ selected_for_comparison[1].stats.total_wickets }}</li>
+        <li><strong>Recent Form:</strong> {{ selected_for_comparison[1].stats.avg_recent_form }}</li>
+        <li><strong>Performance Score:</strong> {{ selected_for_comparison[1].stats.avg_performance_score }}</li>
+        <li><strong>Last 5 Avg Score:</strong> {{ selected_for_comparison[1].last_five.avg_performance }}</li>
+        <li><strong>Label:</strong> {{ selected_for_comparison[1].stats.latest_performance_label }}</li>
+      </ul>
+    </article>
+  </div>
+</section>
+{% endif %}
+
+<div class="player-grid">
+  {% for card in player_cards %}
+  <section class="card">
+    <h3>{{ card.profile.user.display_name }}</h3>
+    <p><strong>Username:</strong> {{ card.profile.user.username }}</p>
+    <p><strong>Player Role:</strong> {{ card.role }}</p>
+    <p><strong>Email:</strong> {{ card.profile.user.email }}</p>
+    <p><strong>Coach:</strong> {{ coach.display_name }}</p>
+    <p><strong>Franchise:</strong> {{ card.profile.franchise }}</p>
+    <p><strong>BCCI Profile:</strong> <a target="_blank" href="{{ card.profile.bcci_profile_link or 'https://www.bcci.tv/' }}">View</a></p>
+    <p><strong>Stats:</strong> {{ card.stats.matches }} matches | {{ card.stats.total_runs }} runs | {{ card.stats.total_wickets }} wickets</p>
+    <p><strong>Last 5 Form:</strong> Avg Score {{ card.last_five.avg_performance }} | Avg Runs {{ card.last_five.avg_runs }} | Avg Wickets {{ card.last_five.avg_wickets }}</p>
+    {% if compare_mode %}
+    <p><strong>Calculated:</strong> Avg Batting {{ card.stats.avg_batting_average }}, Avg Economy {{ card.stats.avg_economy }}, Avg Recent Form {{ card.stats.avg_recent_form }}</p>
+    <p><strong>Performance:</strong> Avg Score {{ card.stats.avg_performance_score }} | Latest Label {{ card.stats.latest_performance_label }}</p>
+    <p><strong>AI Prediction:</strong> Runs {{ card.prediction.runs }}, SR {{ card.prediction.strike_rate }}, Wickets {{ card.prediction.wickets }}</p>
+    {% endif %}
+
+    <form method="post" class="form-grid multi-col">
+      <input type="hidden" name="action" value="update_player_franchise">
+      <input type="hidden" name="player_profile_id" value="{{ card.profile.id }}">
+      <label>Update Franchise</label>
+      <select name="franchise" required>
+        {% for f in franchises %}
+        <option value="{{ f }}" {% if card.profile.franchise == f %}selected{% endif %}>{{ f }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn" type="submit">Save Franchise</button>
+    </form>
+
+    <form method="post" class="form-grid multi-col">
+      <input type="hidden" name="action" value="update_player_role">
+      <input type="hidden" name="player_profile_id" value="{{ card.profile.id }}">
+      <label>Update Player Role</label>
+      <select name="player_role" required>
+        {% for role_name in player_roles %}
+        <option value="{{ role_name }}" {% if card.role == role_name %}selected{% endif %}>{{ role_name }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn" type="submit">Save Role</button>
+    </form>
+
+    <form method="post" class="form-inline">
+      <input type="hidden" name="action" value="release_player">
+      <input type="hidden" name="player_profile_id" value="{{ card.profile.id }}">
+      <button class="btn danger" type="submit">Remove From Team</button>
+    </form>
+
+    <form method="post" class="form-grid">
+      <input type="hidden" name="action" value="add_note">
+      <input type="hidden" name="player_profile_id" value="{{ card.profile.id }}">
+      <label>Training Note</label>
+      <textarea name="note" rows="2" required placeholder="Add improvement note..."></textarea>
+      <button class="btn" type="submit">Save Note</button>
+    </form>
+
+    {% if card.notes %}
+    <table>
+      <thead>
+        <tr><th>Latest Notes</th><th>Time</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+        {% for note in card.notes %}
+        <tr>
+          <td>{{ note.note }}</td>
+          <td>{{ note.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+          <td>
+            <form method="post">
+              <input type="hidden" name="action" value="delete_note">
+              <input type="hidden" name="note_id" value="{{ note.id }}">
+              <button class="btn danger" type="submit">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+
+    {% if card.history %}
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Matches</th>
+          <th>Runs</th>
+          <th>Balls</th>
+          <th>Wickets</th>
+          {% if compare_mode %}
+          <th>Overs</th>
+          <th>SR</th>
+          <th>Bat Avg</th>
+          <th>Runs Conceded</th>
+          <th>Economy</th>
+          <th>Recent Form</th>
+          <th>Score</th>
+          <th>Label</th>
+          {% endif %}
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for h in card.history %}
+        <tr>
+          <td>{{ h.date }}</td>
+          <td>{{ h.matches_played }}</td>
+          <td>{{ h.runs }}</td>
+          <td>{{ h.balls_faced }}</td>
+          <td>{{ h.wickets }}</td>
+          {% if compare_mode %}
+          <td>{{ h.overs_bowled }}</td>
+          <td>{{ h.strike_rate }}</td>
+          <td>{{ h.batting_average }}</td>
+          <td>{{ h.runs_conceded }}</td>
+          <td>{{ h.economy_rate }}</td>
+          <td>{{ h.recent_form }}</td>
+          <td>{{ h.performance_score }}</td>
+          <td>{{ h.performance_label }}</td>
+          {% endif %}
+          <td>
+            <form method="post">
+              <input type="hidden" name="action" value="delete_match">
+              <input type="hidden" name="match_id" value="{{ h.id }}">
+              <button class="btn danger" type="submit">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+
+    <canvas id="playerChart-{{ card.profile.id }}"></canvas>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+window.UnreadNotifications = {{ unread_notifications | map(attribute='message') | list | tojson }};
+window.PlayerChartData = {
+  {% for card in player_cards %}
+  "{{ card.profile.id }}": {{ card.history | tojson }},
+  {% endfor %}
+};
+initNotificationPopups();
+initCoachPlayerCharts();
+</script>
+{% endblock %}

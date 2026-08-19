@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="card">
+  <h2>Franchise Squad Allocation (RCB, CSK, MI)</h2>
+  <p>Set coach requirements and run auto-allocation (15 players per team).</p>
+
+  <form method="post" class="form-grid">
+    <label>Random Seed (Lucky Spin fairness)</label>
+    <input type="number" name="seed" min="1" max="99999" value="7" required>
+
+    {% for franchise in ['RCB', 'CSK', 'MI'] %}
+    <section class="card">
+      <h3>{{ franchise }} Requirements</h3>
+      <div class="form-grid multi-col">
+        <label>Batsmen (min)</label>
+        <input type="number" name="{{ franchise.lower() }}_batsman" value="{{ requirements[franchise].batsman }}" min="0" max="15" required>
+        <label>Bowlers (min)</label>
+        <input type="number" name="{{ franchise.lower() }}_bowler" value="{{ requirements[franchise].bowler }}" min="0" max="15" required>
+        <label>All-rounders (min)</label>
+        <input type="number" name="{{ franchise.lower() }}_all_rounder" value="{{ requirements[franchise].all_rounder }}" min="0" max="15" required>
+        <label>Wicketkeepers (min)</label>
+        <input type="number" name="{{ franchise.lower() }}_wicketkeeper" value="{{ requirements[franchise].wicketkeeper }}" min="0" max="15" required>
+      </div>
+
+      <label>Preferred Tags (comma separated)</label>
+      <input type="text" name="{{ franchise.lower() }}_preferred_tags" value="{{ requirements[franchise].preferred_tags }}" placeholder="aggressive batsman, spinner">
+
+      <label>Experience Preference</label>
+      <select name="{{ franchise.lower() }}_experience" required>
+        {% for opt in ['young', 'experienced', 'balanced'] %}
+        <option value="{{ opt }}" {% if requirements[franchise].experience == opt %}selected{% endif %}>{{ opt }}</option>
+        {% endfor %}
+      </select>
+
+      <div class="form-grid multi-col">
+        <label>Strike Rate Priority</label>
+        <input type="number" step="0.1" min="0" max="5" name="{{ franchise.lower() }}_priority_strike_rate" value="{{ requirements[franchise].priority_strike_rate }}" required>
+        <label>Economy Priority</label>
+        <input type="number" step="0.1" min="0" max="5" name="{{ franchise.lower() }}_priority_economy" value="{{ requirements[franchise].priority_economy }}" required>
+        <label>Consistency Priority</label>
+        <input type="number" step="0.1" min="0" max="5" name="{{ franchise.lower() }}_priority_consistency" value="{{ requirements[franchise].priority_consistency }}" required>
+      </div>
+    </section>
+    {% endfor %}
+
+    <button class="btn" type="submit">Run Auto Allocation</button>
+  </form>
+</section>
+
+{% if strength_scores %}
+<section class="card">
+  <h2>Team Strength Ranking</h2>
+  <ul class="log-list">
+    {% for team, score in strength_scores.items() %}
+    <li><strong>{{ team }}</strong>: {{ score }}</li>
+    {% endfor %}
+  </ul>
+  {% if season_simulation %}
+  <p><strong>Simulated Season Winner:</strong> {{ season_simulation.winner }}</p>
+  <ul class="log-list">
+    {% for team, pct in season_simulation.win_probability_percent.items() %}
+    <li>{{ team }} win probability: {{ pct }}%</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Lucky Spin Results</h2>
+  <ul class="log-list">
+    {% if lucky_spin_results %}
+      {% for item in lucky_spin_results %}
+      <li>{{ item.player }} | contenders: {{ item.contenders | join(', ') }} | winner: <strong>{{ item.winner }}</strong></li>
+      {% endfor %}
+    {% else %}
+      <li>No lucky spin conflicts yet.</li>
+    {% endif %}
+  </ul>
+</section>
+
+{% if allocation_output %}
+<section class="card">
+  <h2>Final Squads & Selection Reasons</h2>
+  <pre style="white-space: pre-wrap;">{{ allocation_output }}</pre>
+</section>
+{% endif %}
+{% endblock %}
